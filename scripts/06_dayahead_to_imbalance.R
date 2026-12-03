@@ -2,7 +2,7 @@
 # imbalance price, so buying (selling) on day-ahead is a bet that the imbalance price ends above
 # (below) the spot price
 #
-# set before running (14 oct 2026):
+# rules (14 oct 2026):
 # - decision at 10:45 on D-1, before the noon auction, for every quarter of D
 # - known then: imbalances of D-1 up to 09:00, the price repo's forecast for D (the spot price isn't
 #   known before the auction), weather made 48 hours ahead, the calendar
