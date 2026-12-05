@@ -28,6 +28,21 @@ mixture_quantiles <- function(P, down, up) {
   Q
 }
 
+# mean spread of the lowest and of the highest share f of the mixture, per row of P (for a risk-aware position)
+tail_shares <- c(0.9, 0.75, 0.5, 0.25, 0.1)
+mixture_tails <- function(P, down, up, f = tail_shares) {
+  first <- \(v, w, a) sum(pmin(w, pmax(0, a - (cumsum(w) - w))) * v) / a   # mean of the first a of the weight
+  Q <- t(sapply(seq_len(nrow(P)), \(i) {
+    d <- down[[i]]; u <- up[[i]]
+    v <- c(d, 0, u)
+    w <- c(rep(P[i, "down"] / length(d), length(d)), P[i, "none"], rep(P[i, "up"] / length(u), length(u)))
+    o <- order(v)
+    c(sapply(f, \(a) first(v[o], w[o], a)), sapply(f, \(a) first(rev(v[o]), rev(w[o]), a)))
+  }))
+  colnames(Q) <- c(paste0("low", f * 100), paste0("high", f * 100))
+  Q
+}
+
 # each side on its own: the spread if the system goes up, and if it goes down (10%, 50%, 90%).
 # the mixture's band straddles both sides and 0, so it says little about either
 side_quantiles <- function(down, up) {

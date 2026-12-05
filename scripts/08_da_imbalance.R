@@ -90,6 +90,16 @@ if (!in_window) {
     }))
     if (file.exists(log_file)) new <- bind_rows(mutate(read_log(), date = as_date(date)), new)
     write_csv(new, log_file)
+    # tails of the ens mixture, for the risk-aware rule in dk1-pnl. own file, and never stops the positions above
+    tryCatch({
+      tails_file <- "forecasts/da_imbalance_tails_log.csv"
+      tl <- tibble(made_utc = format(now, "%Y-%m-%d %H:%M", tz = "UTC"), date = target, time = test$time,
+                   as_tibble(round(mixture_tails(P$ens, near_dn, near_up), 2)))
+      if (file.exists(tails_file))
+        tl <- bind_rows(read_csv(tails_file, show_col_types = FALSE, col_types = cols(made_utc = col_character())) |>
+                          mutate(date = as_date(date)), tl)
+      write_csv(tl, tails_file)
+    }, error = \(e) message("tails not saved: ", conditionMessage(e)))
     pos <- new$position[new$date == target & new$model == "ens"]
     cat("positions for", format(target), ":", sum(pos == 1), "long,", sum(pos == -1), "short,",
         sum(pos == 0), "none\n")

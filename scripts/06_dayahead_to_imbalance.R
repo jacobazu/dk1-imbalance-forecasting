@@ -66,15 +66,49 @@ out <- par_lapply(refits, \(R) tryCatch({
     near_up <- near_spot(pools$up, test$spot)
     bind_rows(lapply(names(P), \(m) {
       expected <- mixture_quantiles(P[[m]], near_dn, near_up)[, "mean"]
-      tibble(time = test$time, date = D, hour = test$hour, spot_fc = test$spot, dir = test$dir,
-             spread = test$spread, model = m, as_tibble(P[[m]]), expected = expected)
+      out <- tibble(time = test$time, date = D, hour = test$hour, spot_fc = test$spot, dir = test$dir,
+                    spread = test$spread, model = m, as_tibble(P[[m]]), expected = expected)
+      if (m == "ens") out <- bind_cols(out, as_tibble(mixture_tails(P[[m]], near_dn, near_up)))
+      out
     }))
   }))
 }, error = \(e) { message("refit ", R, ": ", conditionMessage(e)); NULL }), cores = cores)
 cat("done in", round(difftime(Sys.time(), t0, units = "mins"), 1), "minutes\n")
 
 fc <- bind_rows(out)
+dir.create("data/processed", recursive = TRUE, showWarnings = FALSE)
 saveRDS(fc, "data/processed/da_imbalance_forecasts.rds")
+
+# QUARTERS=1: only every quarter's forecast, for the strategy rules in dk1-pnl. the results below stay as they are
+if (Sys.getenv("QUARTERS") == "1") {
+  qf <- fc |>
+    filter(model == "ens") |>
+    select(time, date, spot_fc, dir, spread, down, none, up, expected, starts_with("low"), starts_with("high")) |>
+    left_join(fc |> filter(model == "clim") |> select(time, expected_clim = expected), by = "time") |>
+    mutate(across(c(down, none, up), \(x) round(x, 4)), across(c(spot_fc, expected:expected_clim), \(x) round(x, 2)))
+  dir.create("results", showWarnings = FALSE)
+  write_csv(qf, "results/da_imbalance_quarters.csv")
+  # against the saved backtest: the same rule on the re-run
+  old <- read_csv("results/da_imbalance_daily.csv", show_col_types = FALSE)
+  new <- qf |> group_by(date) |> summarise(ens = sum(da_pnl(da_position(expected), spread)), .groups = "drop")
+  both <- inner_join(old, new, by = "date", suffix = c("_saved", "_rerun"))
+  cat(nrow(qf), "quarters,", n_distinct(qf$date), "days. P&L saved", round(sum(both$ens_saved)), "re-run",
+      round(sum(both$ens_rerun)), "on", nrow(both), "days, correlation", round(cor(both$ens_saved, both$ens_rerun), 3), "\n")
+  # tails for the live days so far, worked out afterwards from the saved chances and price forecast and the spreads
+  # known at each decision. own file: the live run saves them itself from now on
+  lg <- read_csv("forecasts/da_imbalance_log.csv", show_col_types = FALSE, col_types = cols(made_utc = col_character())) |>
+    filter(model == "ens") |> mutate(date = as_date(date)) |> distinct(time, .keep_all = TRUE)
+  backfill <- bind_rows(lapply(sort(unique(lg$date)), \(D) {
+    x <- lg[lg$date == D, ]
+    pools <- spread_pools(known, da_until(D))
+    tails <- mixture_tails(as.matrix(x[, c("down", "none", "up")]), near_spot(pools$down, x$spot_fc),
+                           near_spot(pools$up, x$spot_fc))
+    tibble(date = D, time = x$time, as_tibble(round(tails, 2)))
+  }))
+  write_csv(backfill, "results/da_imbalance_tails_backfill.csv")
+  cat("tails for", n_distinct(backfill$date), "live days\n")
+  quit(save = "no")
+}
 
 # P&L per quarter for 1 MW, then per day
 quarters <- fc |>

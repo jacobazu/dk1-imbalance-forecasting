@@ -4,7 +4,9 @@ These still run every day and their forecasts are saved and scored as before, in
 enough, so they are off the dashboard.
 
 **Day-ahead to imbalance** (`scripts/08_da_imbalance.R`, `forecasts/da_imbalance_log.csv`,
-`results/da_imbalance_*.csv`). Failed its rule: +37 € a day with 1 MW, p = 0.13. Live
+`results/da_imbalance_*.csv`). Every backtest quarter's forecast is in `results/da_imbalance_quarters.csv` and the
+live forecast's tails in `forecasts/da_imbalance_tails_log.csv`, for the strategy rules in
+[dk1-pnl](https://github.com/jacobazu/dk1-pnl). Failed its rule: +37 € a day with 1 MW, p = 0.13. Live
 paper test 17 Oct to 25 Nov 2026: 40 days, +3,323 € in total (+83 € a day), too few days to tell from luck.
 
 **Tomorrow's forecast** (`forecasts/dayahead_log.csv`). 1.5% lower log loss than the benchmark in the backtest, and
