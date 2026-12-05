@@ -61,7 +61,7 @@ live_calib <- if (!is.null(intra_all) && !is.null(outcomes)) {
 chart_layout <- function(p, xtitle = "", ytitle = "") {
   p |>
     layout(paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
-           font = list(family = "Instrument Sans, Segoe UI, Helvetica Neue, Arial, sans-serif", color = grey),
+           font = list(family = "system-ui, -apple-system, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif", color = grey),
            xaxis = list(title = xtitle, showgrid = FALSE, zeroline = FALSE, color = grey, linecolor = "#e7e5e4"),
            yaxis = list(title = ytitle, color = grey, gridcolor = "#f0ece8", zerolinecolor = "#d6d3d1"),
            legend = list(orientation = "h", x = 0, y = -0.18, font = list(color = ink)),
