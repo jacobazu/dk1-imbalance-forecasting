@@ -2,7 +2,7 @@
 
 Forecasts of the imbalance in DK1, in R. For each quarter-hour it gives the chance that Energinet regulates up, down or not at all, and the spread between the imbalance price and the spot price.
 
-Dashboard: [jacobazu.github.io/dk1-imbalance-forecasting](https://jacobazu.github.io/dk1-imbalance-forecasting)
+Dashboard: [jacobq.dk/dk1-imbalance-forecasting](https://jacobq.dk/dk1-imbalance-forecasting)
 
 Methods: [one page (PDF)](notes/method.pdf)
 

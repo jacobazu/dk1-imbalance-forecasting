@@ -5,14 +5,14 @@ format:
     theme: [cosmo, theme.scss]
     embed-resources: true
     nav-buttons:
-      - text: jacobazu.github.io
-        href: https://jacobazu.github.io/
+      - text: jacobq.dk
+        href: https://jacobq.dk/
       - text: Backtest
         href: backtest.html
       - text: Method
         href: backtest.html#method
-      - icon: github
-        href: https://github.com/jacobazu/dk1-imbalance-forecasting
+      - icon: git
+        href: https://codeberg.org/jacobazu/dk1-imbalance-forecasting
     include-in-header:
       - file: stale.html
 execute:

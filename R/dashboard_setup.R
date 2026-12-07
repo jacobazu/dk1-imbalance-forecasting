@@ -320,11 +320,11 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>', format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")), "stale.html")
 
-# summary for the desk page (jacobazu.github.io/desk), which pulls every project into one book
+# summary for the desk page (jacobq.dk/desk), which pulls every project into one book
 light <- function(x, green, amber) if (is.na(x)) "amber" else if (x >= green) "green" else if (x >= amber) "amber" else "red"
 fresh <- has_intra && difftime(Sys.time(), made, units = "hours") < 3
 desk <- list(
-  name = "Imbalance, next hours", url = "https://jacobazu.github.io/dk1-imbalance-forecasting/",
+  name = "Imbalance, next hours", url = "https://jacobq.dk/dk1-imbalance-forecasting/",
   updated = format(Sys.time(), "%Y-%m-%dT%H:%MZ", tz = "UTC"),
   status = list(ok = fresh, text = if (has_intra) paste("Forecast made", format(made, "%a %H:%M")) else "No forecast yet"),
   hours = if (has_intra) { h <- ie |> mutate(t = format(dk(time), "%H:%M")); list(time = h$t, up = round(h$up, 3), down = round(h$down, 3)) } else NULL,

@@ -153,3 +153,15 @@ a:hover { text-decoration: underline; }
 
 body, .navbar, .quarto-dashboard .card, button { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 code { background: #f5f2ef !important; color: #44403c !important; border-radius: 4px; padding: 1px 6px; }
+
+// the codeberg logo in place of the git icon on the code button
+.quarto-dashboard-link[href*="codeberg.org"] .bi-git::before {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -.15em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 4.2333 4.2333' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='matrix(0.06551432,0,0,0.06551432,-2.232417,-1.431776)'%3E%3Cpath opacity='.5' transform='matrix(0.37058478,0,0,0.37058478,-15690.065,2662.0533)' d='m 42519.285,-7078.7891 a 0.76086879,0.56791688 0 0 0 -0.738,0.6739 l 33.586,125.8886 a 87.182358,87.182358 0 0 0 39.381,-33.7636 l -71.565,-92.5196 a 0.76086879,0.56791688 0 0 0 -0.664,-0.2793 z'/%3E%3Cpath transform='matrix(1.4006354,0,0,1.4006354,-15690.065,2662.0533)' d='m 11249.461,-1883.6961 c -12.74,0 -23.067,10.3275 -23.067,23.0671 0,4.3335 1.22,8.5795 3.522,12.2514 l 19.232,-24.8636 c 0.138,-0.1796 0.486,-0.1796 0.624,0 l 19.233,24.8646 c 2.302,-3.6721 3.523,-7.9185 3.523,-12.2524 0,-12.7396 -10.327,-23.0671 -23.067,-23.0671 z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg width='16' height='16' viewBox='0 0 4.2333 4.2333' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='matrix(0.06551432,0,0,0.06551432,-2.232417,-1.431776)'%3E%3Cpath opacity='.5' transform='matrix(0.37058478,0,0,0.37058478,-15690.065,2662.0533)' d='m 42519.285,-7078.7891 a 0.76086879,0.56791688 0 0 0 -0.738,0.6739 l 33.586,125.8886 a 87.182358,87.182358 0 0 0 39.381,-33.7636 l -71.565,-92.5196 a 0.76086879,0.56791688 0 0 0 -0.664,-0.2793 z'/%3E%3Cpath transform='matrix(1.4006354,0,0,1.4006354,-15690.065,2662.0533)' d='m 11249.461,-1883.6961 c -12.74,0 -23.067,10.3275 -23.067,23.0671 0,4.3335 1.22,8.5795 3.522,12.2514 l 19.232,-24.8636 c 0.138,-0.1796 0.486,-0.1796 0.624,0 l 19.233,24.8646 c 2.302,-3.6721 3.523,-7.9185 3.523,-12.2524 0,-12.7396 -10.327,-23.0671 -23.067,-23.0671 z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}

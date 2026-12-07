@@ -5,12 +5,12 @@ format:
     theme: [cosmo, theme.scss]
     embed-resources: true
     nav-buttons:
-      - text: jacobazu.github.io
-        href: https://jacobazu.github.io/
+      - text: jacobq.dk
+        href: https://jacobq.dk/
       - text: "Live page"
         href: index.html
-      - icon: github
-        href: https://github.com/jacobazu/dk1-imbalance-forecasting
+      - icon: git
+        href: https://codeberg.org/jacobazu/dk1-imbalance-forecasting
     include-in-header:
       - file: stale.html
 execute:
@@ -135,7 +135,7 @@ if (!is.null(calib)) {
 sets the imbalance price: above spot when the system is short, below when it is long. The models give the chance
 of each direction and the spread between the imbalance price and spot.
 
-**When.** Every hour for the next 2 hours. Hours 3-4, tomorrow and the day-ahead to imbalance test still run but aren't shown since 26 Nov 2026 ([why](https://github.com/jacobazu/dk1-imbalance-forecasting/blob/master/notes/not-shown.md)).
+**When.** Every hour for the next 2 hours. Hours 3-4, tomorrow and the day-ahead to imbalance test still run but aren't shown since 26 Nov 2026 ([why](https://codeberg.org/jacobazu/dk1-imbalance-forecasting/src/branch/master/notes/not-shown.md)).
 
 **Inputs.** Calendar, the spot price, wind and solar forecasts made 48 hours ahead and recent imbalances. For the
 next hour also the real-time state of the grid.
@@ -150,7 +150,7 @@ and the value of picking a side, on the other pages here.
 
 **Data:** [Energi Data Service](https://www.energidataservice.dk) (Energinet), weather by
 [Open-Meteo](https://open-meteo.com).<br>
-**Code:** [github.com/jacobazu/dk1-imbalance-forecasting](https://github.com/jacobazu/dk1-imbalance-forecasting)<br>
+**Code:** [codeberg.org/jacobazu/dk1-imbalance-forecasting](https://codeberg.org/jacobazu/dk1-imbalance-forecasting)<br>
 **Last updated:** `r format(with_tz(Sys.time(), "Europe/Copenhagen"), "%d %B %Y, %H:%M")` (Danish time)
 
 :::
