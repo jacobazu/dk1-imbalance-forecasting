@@ -21,12 +21,17 @@ horizon_labels <- c("0-1h" = "0–1 h", "1-2h" = "1–2 h", "2-3h" = "2–3 h", 
 read_if <- function(f) if (file.exists(f)) read_csv(f, show_col_types = FALSE) else NULL
 # latest forecasts from the logs
 intra_all <- read_if("forecasts/intraday_log.csv")
+intra_bf  <- if (file.exists("forecasts/intraday_backfill.csv")) read_csv("forecasts/intraday_backfill.csv",
+  col_types = cols(made_utc = col_character(), model = col_character(), issue = col_datetime(), time = col_datetime(),
+                   .default = col_double()))
 intra  <- if (!is.null(intra_all)) filter(intra_all, issue == max(issue))
 outcomes <- read_if("results/outcomes.csv")
 # only the next 2 hours are shown. hours 3-4, tomorrow and the day-ahead to imbalance test still run, not shown
 live_h <- c("0-1h", "1-2h")
 live   <- read_if("results/live_scored.csv")
 if (!is.null(live)) live <- filter(live, horizon %in% live_h)
+live_bf <- read_if("results/backfill_scored.csv")
+if (!is.null(live_bf)) live_bf <- filter(live_bf, horizon %in% live_h)
 scores <- read_if("results/direction_scores.csv")
 tests  <- read_if("results/direction_tests.csv")
 calib  <- read_if("results/calibration.csv")
@@ -201,10 +206,12 @@ has_recent <- FALSE
 if (!is.null(intra_all) && !is.null(outcomes)) {
   last_known <- max(outcomes$time)
   dirs <- c("down", "none", "up")
-  recent <- intra_all |>
+  recent <- bind_rows(mutate(intra_all, bf = FALSE),
+                      if (!is.null(intra_bf)) mutate(select(intra_bf, -made_utc), bf = TRUE)) |>
     filter(time > last_known - hours(24), time <= last_known) |>
+    arrange(bf, bucket) |>
     group_by(time, model) |>
-    slice_min(bucket, n = 1, with_ties = FALSE) |>
+    slice_head(n = 1) |>
     ungroup() |>
     inner_join(select(outcomes, time, dir, spread_actual = spread), by = "time") |>
     mutate(pick = dirs[max.col(cbind(down, none, up), ties.method = "first")],
@@ -218,8 +225,10 @@ if (!is.null(intra_all) && !is.null(outcomes)) {
 happened_colors <- c(down = "#c0800c", none = "#a8a29e", up = "#1c7fb0")
 recent_prob_chart <- function(x) {
   prob_chart(x, "", day = TRUE) |>
-    add_markers(x = dk(x$time), y = rep(1.07, nrow(x)), text = unname(dir_labels[x$happened]),
-                marker = list(symbol = "square", size = 8, color = unname(happened_colors[x$happened])),
+    add_markers(x = dk(x$time), y = rep(1.07, nrow(x)),
+                text = paste0(unname(dir_labels[x$happened]), ifelse(x$bf, " *", "")),
+                marker = list(symbol = ifelse(x$bf, "star", "square"), size = ifelse(x$bf, 10, 8),
+                              color = unname(happened_colors[x$happened])),
                 showlegend = FALSE, hovertemplate = "%{text}<extra>What happened</extra>") |>
     layout(yaxis = list(range = c(0, 1.13), tickvals = c(0, 0.25, 0.5, 0.75, 1)))
 }
@@ -236,11 +245,16 @@ recent_spread_chart <- function(x) {
 has_live <- !is.null(live) && nrow(live) > 0
 if (has_live) {
   live_tab <- live |>
-    group_by(horizon) |>
+    mutate(bf = FALSE) |>
+    bind_rows(if (!is.null(live_bf)) mutate(select(live_bf, any_of(names(live))), bf = TRUE)) |>
+    filter(!bf | !time %in% live$time) |>
+    group_by(horizon, bf) |>
     summarise(quarters = n(), from = min(time), ens = mean(ll_ens), clim = mean(ll_clim), .groups = "drop") |>
-    mutate(skill = 1 - ens / clim, h = factor(horizon_labels[horizon], levels = horizon_labels)) |>
+    mutate(skill = 1 - ens / clim,
+           h = factor(paste0(horizon_labels[horizon], ifelse(bf, " *", "")),
+                      levels = c(rbind(horizon_labels, paste0(horizon_labels, " *"))))) |>
     arrange(h)
-  live_skill <- function(h) { r <- live_tab[live_tab$horizon == h, ]; if (nrow(r) == 0) "\u2013" else pct(r$skill, 1) }
+  live_skill <- function(h) { r <- live_tab[live_tab$horizon == h & !live_tab$bf, ]; if (nrow(r) == 0) "\u2013" else pct(r$skill, 1) }
   live_from  <- format(dk(min(live$time)), "%d %b %Y")
 }
 
@@ -316,7 +330,7 @@ desk <- list(
   hours = if (has_intra) { h <- ie |> mutate(t = format(dk(time), "%H:%M")); list(time = h$t, up = round(h$up, 3), down = round(h$down, 3)) } else NULL,
   # x on a scale from lo to hi, aim marks the promise; the desk page draws each as a bar
   checks = if (has_live) lapply(live_h, \(h) {
-    r <- live_tab[live_tab$horizon == h, ]
+    r <- live_tab[live_tab$horizon == h & !live_tab$bf, ]
     if (nrow(r) == 0) return(NULL)
     list(name = paste("Beats benchmark,", if (h == "0-1h") "next hour" else "second hour"),
          value = sprintf("%.1f%%", 100 * r$skill), x = round(100 * r$skill, 2), aim = 0, lo = -5, hi = 10,
