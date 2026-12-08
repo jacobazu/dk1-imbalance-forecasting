@@ -60,7 +60,9 @@ for (issue in as.list(seq(first, last, by = "hour"))) {
 }
 
 # every missed day-ahead, as the 13:07 run the day before
-for (D in as.list(seq(as_date(with_tz(first, "Europe/Copenhagen")) + 1, as_date(with_tz(last, "Europe/Copenhagen")), by = "day"))) {
+d1 <- as_date(with_tz(first, "Europe/Copenhagen")) + 1
+d2 <- as_date(with_tz(last, "Europe/Copenhagen"))
+for (D in if (d1 <= d2) as.list(seq(d1, d2, by = "day")) else list()) {   # none when every missed hour is today
   now <- with_tz(as_datetime(paste(D - 1, "13:07:00"), tz = "Europe/Copenhagen"), "UTC")
   if (now < first || now > last) next
   fd <- tryCatch(forecast_dayahead(models, cut_at(now), D), error = \(e) { message(format(D), ": ", conditionMessage(e)); NULL })
