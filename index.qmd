@@ -1,0 +1,202 @@
+---
+title: "DK1 imbalance desk"
+format:
+  dashboard:
+    theme: [cosmo, theme.scss]
+    embed-resources: true
+    nav-buttons:
+      - text: jacobq.dk
+        href: https://jacobq.dk/
+      - text: Backtest
+        href: backtest.html
+      - icon: git
+        href: https://codeberg.org/jacobazu/dk1-imbalance-forecasting
+    include-in-header:
+      - file: stale.html
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+source("R/page.R", local = knitr::knit_global())
+```
+
+# Desk
+
+## Row {height=14%}
+
+::: {.card}
+<div class="kpi" style="--accent: `r ink`">
+<div>
+<div class="kpi-label">Imbalance price `r hm(first$time)`</div>
+<div class="kpi-value">`r eur(first$mid)`<span class="kpi-unit">€/MWh</span></div>
+<div class="kpi-sub">spot `r eur(first$spot)`, 8 in 10 between `r eur(first$lo)` and `r eur(first$hi)`</div>
+</div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: `r lean_col`">
+<div>
+<div class="kpi-label">Lean `r hm(first$time)`</div>
+<div class="kpi-value">`r lean`</div>
+<div class="kpi-sub">imbalance minus spot `r sgn(first$q50)` €/MWh</div>
+</div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: `r state_col`">
+<div>
+<div class="kpi-label">System `r hm(last$time)`</div>
+<div class="kpi-value">`r state_word`</div>
+<div class="kpi-sub">satisfied demand `r eur(last$satisfied_mw)` MW, aFRR up `r eur(last$afrr_up_mw)` / down `r eur(-last$afrr_down_mw)` MW</div>
+</div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: `r if (age(status$newest_direction) > 45) "#b32640" else grey`">
+<div>
+<div class="kpi-label">Made `r hm(status$made_utc_time)`</div>
+<div class="kpi-value">`r age(status$newest_direction)`<span class="kpi-unit">min</span></div>
+<div class="kpi-sub">since the newest direction (`r hm(status$newest_direction)`), price `r hm(status$newest_price)`</div>
+</div>
+</div>
+:::
+
+## Row {height=86%}
+
+### Column {width=64%}
+
+```{r}
+#| title: "Imbalance price (dots, blue short, amber long), spot (line), the next 3 quarters with 8 in 10, €/MWh"
+price_chart()
+```
+
+```{r}
+#| title: "Chance of each direction, next 3 quarters"
+dir_chart()
+```
+
+### Column {width=36%}
+
+```{r}
+#| title: "Wind and solar minus Energinet's day-ahead forecast, MW"
+grid_chart(c("wind_err", "solar_err"), c("Wind", "Solar"), c("#4d7c0f", "#c0800c"))
+```
+
+```{r}
+#| title: "Flows out of DK1, MW"
+grid_chart(c("flow_de", "flow_no", "flow_se", "flow_nl", "flow_dk2"), c("DE", "NO", "SE", "NL", "DK2"),
+           c("#1c1917", "#1c7fb0", "#c0800c", "#b32640", "#4d7c0f"))
+```
+
+# Track record
+
+## Row {height=14%}
+
+::: {.card}
+<div class="kpi" style="--accent: `r ink`">
+<div>
+<div class="kpi-label">Quarters scored</div>
+<div class="kpi-value">`r format(n_scored, big.mark = ",")`</div>
+<div class="kpi-sub">`r if (n_scored) paste("next-quarter forecasts since", tr_from) else "none yet: a quarter is scored once its price is out"`</div>
+</div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: `r if (!is.na(tr_skill) && tr_skill > 0) up_col else grey`">
+<div>
+<div class="kpi-label">Direction against the benchmark</div>
+<div class="kpi-value">`r pct(tr_skill)`</div>
+<div class="kpi-sub">lower log loss than the hour's last 28 days</div>
+</div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: `r ink`">
+<div>
+<div class="kpi-label">Median price error</div>
+<div class="kpi-value">`r eur(tr_err)`<span class="kpi-unit">€/MWh</span></div>
+<div class="kpi-sub">imbalance = spot: `r eur(tr_spot)` €/MWh</div>
+</div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: `r if (!is.na(tr_eur) && tr_eur >= 0) up_col else down_col`">
+<div>
+<div class="kpi-label">Lean, 1 MW on the next quarter</div>
+<div class="kpi-value">`r sgn(tr_eur)`<span class="kpi-unit">€</span></div>
+<div class="kpi-sub">settled at the imbalance price against spot, no fees</div>
+</div>
+</div>
+:::
+
+## Row {height=86%}
+
+### Column {width=60%}
+
+```{r}
+#| title: "Next-quarter forecast (line, 8 in 10 shaded) and the imbalance price that came, last 24 hours, €/MWh"
+if (n_scored) record_chart() else htmltools::p("Nothing scored yet.")
+```
+
+### Column {width=40%}
+
+```{r}
+#| title: "The lean per day, 1 MW on the next quarter, €"
+if (n_scored) lean_chart() else htmltools::p("Nothing scored yet.")
+```
+
+```{r}
+#| title: "Median price error per day, €/MWh"
+if (n_scored) error_chart() else htmltools::p("Nothing scored yet.")
+```
+
+# Europe
+
+## Row {height=14%}
+
+::: {.card}
+<div class="kpi" style="--accent: #c0800c">
+<div>
+<div class="kpi-label">Areas with a recent price</div>
+<div class="kpi-value">`r eu_n` of `r nrow(eu_map)`</div>
+<div class="kpi-sub">from the TSOs, via ENTSO-E, within the last 3 hours</div>
+</div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: #1c7fb0">
+<div>
+<div class="kpi-label">Middle of Europe</div>
+<div class="kpi-value">`r if (eu_n) eur(eu_mid) else "–"`</div>
+<div class="kpi-sub">€/MWh, the median imbalance price of those areas</div>
+</div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: #b32640">
+<div>
+<div class="kpi-label">DK1 and DK2</div>
+<div class="kpi-value">`r paste(ifelse(eu_map$fresh[eu_map$area %in% c("DK1", "DK2")], sprintf("%.0f", eu_map$price[eu_map$area %in% c("DK1", "DK2")]), "–"), collapse = " / ")`</div>
+<div class="kpi-sub">€/MWh, latest imbalance price</div>
+</div>
+</div>
+:::
+
+## Row {height=86%}
+
+```{r}
+#| title: "Latest imbalance price, €/MWh. Red above the European middle, blue below, grey nothing recent"
+europe_map()
+```
