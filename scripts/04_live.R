@@ -12,6 +12,7 @@ source("R/data.R")
 source("R/features.R")
 source("R/models.R")
 
+t0    <- Sys.time()
 now   <- if (nzchar(Sys.getenv("NOW"))) ymd_hm(Sys.getenv("NOW"), tz = "UTC") else Sys.time()
 issue <- floor_date(now, "15 min")
 made  <- format(now, "%Y-%m-%d %H:%M", tz = "UTC")
@@ -29,6 +30,7 @@ m <- readRDS("models/models.rds")
 q <- make_quarters(imb, spot_series(imb, sp), w, dk_holidays(2025:2030)$date)
 rows <- make_rows(q, make_state(q, imb), rt, fc, issue, live_lag_dir, live_lag_px)
 ok <- complete.cases(rows[, input_cols])
+saved <- FALSE
 
 append_csv <- function(new, file, keys) {
   if (file.exists(file)) {
@@ -53,6 +55,7 @@ if (!all(ok) || nrow(rows) == 0) {
     mutate(across(c(issue, time), \(x) iso(x)),
            across(c(down, none, up), \(x) round(x, 4)), across(c(spot, q10, q50, q90), \(x) round(x, 2)))
   append_csv(f, "forecasts/live.csv", c("issue", "time", "model"))
+  saved <- TRUE
   cat("forecast", format(with_tz(issue, "Europe/Copenhagen"), "%H:%M"), "danish time:", nrow(f) / 4, "quarters\n")
 }
 
@@ -75,6 +78,13 @@ write_csv(tibble(made_utc = made, issue = iso(issue),
                  newest_price = iso(max(imb$time[!is.na(imb$ImbalancePriceEUR)])),
                  newest_grid = iso(max(rt$time)),
                  models_fitted = iso(m$fitted_at)), "live/status.csv")
+
+# every run: what energinet had out when it ran, whether a forecast was saved, how long it took. never rewritten
+append_csv(tibble(made_utc = made, issue = iso(issue),
+                  newest_direction = iso(max(imb$time[!is.na(imb$DominatingDirection)])),
+                  newest_price = iso(max(imb$time[!is.na(imb$ImbalancePriceEUR)])),
+                  newest_grid = iso(max(rt$time)), saved = as.integer(saved),
+                  seconds = round(as.numeric(difftime(Sys.time(), t0, units = "secs")))), "live/runs.csv", "made_utc")
 
 # what happened in each quarter (dk1-pnl reads this too)
 out <- imb |>
@@ -105,7 +115,7 @@ if (file.exists("forecasts/live.csv")) {
       transmute(scored_utc = made, issue, time, ahead, ll_ens = round(ll_ens, 4), ll_clim = round(ll_clim, 4),
                 spread = round(spread, 2), err_q = round(abs(spread - q50_q), 2), err_mix = round(abs(spread - q50_mix), 2),
                 err_spot = round(abs(spread), 2), inside_q = as.integer(spread >= q10_q & spread <= q90_q),
-                lean_q = lean_of(q50_q), result_q = round(lean_of(q50_q) * spread, 2))
+                lean_q = lean_of(q50_q), right_q = ifelse(lean_of(q50_q) == 0, NA, as.integer(sign(spread) == lean_of(q50_q))))
     append_csv(s, "results/live_scores.csv", c("issue", "time"))
   }
 }

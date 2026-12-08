@@ -20,9 +20,11 @@
 
 ### Saved
 - `forecasts/live.csv`: every forecast, appended at the run and never changed. A run with missing inputs saves nothing (`live/missed.csv`).
-- `results/live_scores.csv`: each forecast, once its quarter's price is out. Direction: log loss, and the benchmark's. Price: the median's absolute error, and that of imbalance = spot. Whether the price fell inside 10 to 90%. The lean's result for 1 MW: 0.25 MWh × lean × (imbalance price − spot), no fees.
+- `live/runs.csv`: every run, with the newest quarter Energinet had out for direction and for price at that moment, whether a forecast was saved, and how long the run took.
+- `results/live_scores.csv`: each forecast, once its quarter's price is out. Direction: log loss, and the benchmark's. Price: the median's absolute error, and that of imbalance = spot. Whether the price fell inside 10 to 90%. The lean: whether the imbalance price ended on its side of spot. No trade is priced: the price the next quarter could have been traded at (intraday) isn't public.
 
 ### Backtest
 - The same inputs and delays, a forecast every quarter-hour, refit weekly from 1 Nov 2025 on the year before. `results/backtest_*.csv`.
+- It uses Energinet's data as it stands now, corrections included, and assumes each quarter's data was out at the delays above. The live run sees the first publication and is sometimes late; `live/runs.csv` and the track record show how it went.
 
 Version 1 (hourly forecasts of the next 4 hours and the next day, live from 12 Oct to 9 Dec 2026) is in `v1/` as it ran.

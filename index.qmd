@@ -104,7 +104,7 @@ grid_chart(c("flow_de", "flow_no", "flow_se", "flow_nl", "flow_dk2"), c("DE", "N
 <div>
 <div class="kpi-label">Quarters scored</div>
 <div class="kpi-value">`r format(n_scored, big.mark = ",")`</div>
-<div class="kpi-sub">`r if (n_scored) paste("next-quarter forecasts since", tr_from) else "none yet: a quarter is scored once its price is out"`</div>
+<div class="kpi-sub">`r if (n_scored) paste("since", tr_from) else "none yet: a quarter is scored once its price is out"`. A forecast was made for `r format(n_made, big.mark = ",")` of `r format(length(all_issues), big.mark = ",")` quarter-hours</div>
 </div>
 </div>
 :::
@@ -130,11 +130,11 @@ grid_chart(c("flow_de", "flow_no", "flow_se", "flow_nl", "flow_dk2"), c("DE", "N
 :::
 
 ::: {.card}
-<div class="kpi" style="--accent: `r if (!is.na(tr_eur) && tr_eur >= 0) up_col else down_col`">
+<div class="kpi" style="--accent: `r if (!is.na(tr_right) && tr_right > 0.5) up_col else grey`">
 <div>
-<div class="kpi-label">Lean, 1 MW on the next quarter</div>
-<div class="kpi-value">`r sgn(tr_eur)`<span class="kpi-unit">€</span></div>
-<div class="kpi-sub">settled at the imbalance price against spot, no fees</div>
+<div class="kpi-label">Lean right, next quarter</div>
+<div class="kpi-value">`r pct(tr_right)`</div>
+<div class="kpi-sub">the imbalance price ended on the lean's side of spot, in the `r format(tr_leaned, big.mark = ",")` quarters it leaned</div>
 </div>
 </div>
 :::
@@ -151,7 +151,7 @@ if (n_scored) record_chart() else htmltools::p("Nothing scored yet.")
 ### Column {width=40%}
 
 ```{r}
-#| title: "The lean per day, 1 MW on the next quarter, €"
+#| title: "Lean right per day, next quarter"
 if (n_scored) lean_chart() else htmltools::p("Nothing scored yet.")
 ```
 

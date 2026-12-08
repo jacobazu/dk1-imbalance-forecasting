@@ -56,10 +56,15 @@ n_scored <- nrow(s1)
 tr_skill <- if (n_scored) 1 - mean(s1$ll_ens) / mean(s1$ll_clim) else NA
 tr_err   <- if (n_scored) median(s1$err_q) else NA
 tr_spot  <- if (n_scored) median(s1$err_spot) else NA
-tr_eur   <- if (n_scored) sum(0.25 * s1$result_q) else NA   # 1 mw for a quarter = 0.25 mwh
+tr_leaned <- if (n_scored) sum(s1$lean_q != 0) else 0
+tr_right  <- if (tr_leaned) mean(s1$right_q, na.rm = TRUE) else NA   # the imbalance price ended on the lean's side of spot
 tr_from  <- if (n_scored) format(dk(min(s1$time)), "%d %b %H:%M") else ""
 tr_daily <- if (n_scored) s1 |> mutate(date = as_date(dk(time))) |> group_by(date) |>
-  summarise(eur = sum(0.25 * result_q), err_q = median(err_q), err_spot = median(err_spot), n = n(), .groups = "drop") else NULL
+  summarise(right = mean(right_q, na.rm = TRUE), leaned = sum(lean_q != 0), err_q = median(err_q),
+            err_spot = median(err_spot), n = n(), .groups = "drop") else NULL
+# quarter-hours since the first run, and how many got a forecast
+all_issues <- seq(min(live$issue), now_issue, by = "15 min")
+n_made <- n_distinct(live$issue)
 
 # for the tile on jacobq.dk/desk (the same format as before)
 jsonlite::write_json(list(
@@ -159,15 +164,16 @@ record_chart <- function() {
     chart_layout("€/MWh")
 }
 
-# the lean's result per day for 1 mw on the next quarter, and the running total
+# per day: how often the imbalance price ended on the lean's side of spot (quarters it leaned)
 lean_chart <- function() {
-  x <- tr_daily |> mutate(total = cumsum(eur))
+  x <- tr_daily |> filter(leaned > 0)
   plot_ly(x, x = ~date) |>
-    add_bars(y = ~eur, name = "Day", marker = list(color = ifelse(x$eur >= 0, up_col, down_col)),
-             hovertemplate = "%{y:,.0f} €<extra></extra>") |>
-    add_lines(y = ~total, name = "Running total", line = list(color = ink, width = 2), hovertemplate = "total %{y:,.0f} €<extra></extra>") |>
-    layout(xaxis = list(tickformat = "%d %b")) |>
-    chart_layout("€")
+    add_bars(y = ~right, name = "Lean right", marker = list(color = ifelse(x$right >= 0.5, up_col, down_col)),
+             text = ~paste(leaned, "quarters"), hovertemplate = "%{y:.0%} of %{text}<extra></extra>") |>
+    layout(xaxis = list(tickformat = "%d %b"), yaxis = list(tickformat = ".0%", range = c(0, 1)),
+           shapes = list(list(type = "line", x0 = 0, x1 = 1, xref = "paper", y0 = 0.5, y1 = 0.5,
+                              line = list(color = grey, dash = "dot")))) |>
+    chart_layout()
 }
 
 # median price error per day: the forecast against imbalance = spot

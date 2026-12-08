@@ -66,21 +66,23 @@ pr <- fc |> filter(kind == "price", !is.na(spread), !is.na(q50))
 common <- pr |> count(issue, time) |> filter(n == n_distinct(pr$model)) |> select(issue, time)
 price <- pr |>
   semi_join(common, by = c("issue", "time")) |>
-  mutate(err = abs(spread - q50), lean = lean_of(q50) * spread) |>
+  mutate(err = abs(spread - q50), lean = lean_of(q50)) |>
   group_by(ahead, model) |>
   summarise(mae = mean(err), median_err = median(err), pinball = mean(pinball(spread, q10, q50, q90)),
-            inside_10_90 = mean(spread >= q10 & spread <= q90), lean_eur_mwh = mean(lean), n = n(), .groups = "drop")
+            inside_10_90 = mean(spread >= q10 & spread <= q90), leaned = mean(lean != 0),
+            lean_right = mean((sign(spread) == lean)[lean != 0]), n = n(), .groups = "drop")
 
-# the lean per day, 1 mw on each quarter ahead (0.25 mwh a quarter), for the backtest page
-daily <- pr |>
+# per month: how often the lean was on the side the imbalance price ended up on (no price assumed for a trade)
+monthly <- pr |>
   semi_join(common, by = c("issue", "time")) |>
   filter(model %in% c("q", "mix", "last")) |>
-  mutate(date = as_date(with_tz(time, "Europe/Copenhagen")), eur = 0.25 * lean_of(q50) * spread) |>
-  group_by(date, ahead, model) |>
-  summarise(eur = round(sum(eur), 1), .groups = "drop")
-write_csv(daily, "results/backtest_daily.csv")
+  mutate(month = floor_date(as_date(with_tz(time, "Europe/Copenhagen")), "month"), lean = lean_of(q50)) |>
+  filter(lean != 0) |>
+  group_by(month, ahead, model) |>
+  summarise(leaned = n(), right = round(mean(sign(spread) == lean), 4), .groups = "drop")
+write_csv(monthly, "results/backtest_monthly.csv")
 write_csv(info, "results/backtest_info.csv")
 write_csv(mutate(dirs, across(c(log_loss, skill), \(x) round(x, 4))), "results/backtest_direction.csv")
-write_csv(mutate(price, across(mae:lean_eur_mwh, \(x) round(x, 3))), "results/backtest_price.csv")
+write_csv(mutate(price, across(mae:lean_right, \(x) round(x, 4))), "results/backtest_price.csv")
 print(as.data.frame(dirs), digits = 4)
 print(as.data.frame(price |> arrange(ahead, mae)), digits = 4)
