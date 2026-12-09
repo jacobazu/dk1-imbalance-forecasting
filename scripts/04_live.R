@@ -86,7 +86,7 @@ append_csv(tibble(made_utc = made, issue = iso(issue),
                   newest_grid = iso(max(rt$time)), saved = as.integer(saved),
                   seconds = round(as.numeric(difftime(Sys.time(), t0, units = "secs")))), "live/runs.csv", "made_utc")
 
-# what happened in each quarter (dk1-pnl reads this too)
+# what happened in each quarter
 out <- imb |>
   filter(!is.na(DominatingDirection), !is.na(ImbalancePriceEUR), !is.na(SpotPriceEUR), time >= now - days(2)) |>
   transmute(made_utc = made, time = iso(time), dir = DominatingDirection,
