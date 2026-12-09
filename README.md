@@ -2,7 +2,7 @@
 
 The imbalance price in DK1 for the next three quarter-hours, made every 15 minutes, with the chance that Energinet regulates up, down or not at all. In R.
 
-Desk: [jacobq.dk/dk1-imbalance](https://jacobq.dk/dk1-imbalance/), with the track record and the backtest.
+Desk: [jacobq.dk/dk1-imbalance-forecasting](https://jacobq.dk/dk1-imbalance-forecasting/), with the track record and the backtest.
 
 - At each run it uses Energinet's data as it stands then (Energi Data Service): the latest settled quarters, the power system right now, spot prices and Energinet's wind and solar forecasts. Weather forecasts come from Open-Meteo.
 - Direction: a multinomial lasso and XGBoost, averaged. The benchmark is how often each direction happened in that hour over the last 28 days.

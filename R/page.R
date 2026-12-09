@@ -68,7 +68,7 @@ n_made <- n_distinct(live$issue)
 
 # for the tile on jacobq.dk/desk (the same format as before)
 jsonlite::write_json(list(
-  name = "Imbalance, next quarters", url = "https://jacobq.dk/dk1-imbalance/",
+  name = "Imbalance, next quarters", url = "https://jacobq.dk/dk1-imbalance-forecasting/",
   updated = format(status$made_utc_time, "%Y-%m-%dT%H:%MZ", tz = "UTC"),
   status = list(ok = now_issue == status$issue, text = paste("Forecast made", format(dk(status$made_utc_time), "%a %H:%M"))),
   hours = list(time = hm(dirs$time), up = round(dirs$up, 3), down = round(dirs$down, 3)),
