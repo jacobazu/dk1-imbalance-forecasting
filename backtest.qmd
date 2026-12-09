@@ -89,14 +89,14 @@ s1 <- dirs |> filter(ahead == 1, model == "ens")
 
 ```{r}
 #| title: "Median price error by quarter ahead, €/MWh"
-x <- price |> mutate(guess = factor(names_p[model], levels = names_p), a = ahead_lab[as.character(ahead)])
+x <- price |> mutate(guess = factor(names_p[model], levels = names_p), a = factor(ahead_lab[as.character(ahead)], levels = ahead_lab))
 plot_ly(x, x = ~a, y = ~median_err, color = ~guess, colors = unname(cols_p[c("q", "mix", "last", "spot")]), type = "bar",
         hovertemplate = "%{y:.1f}<extra></extra>") |> lay("€/MWh")
 ```
 
 ```{r}
 #| title: "Direction against the benchmark by quarter ahead"
-x <- dirs |> filter(model != "clim") |> mutate(a = ahead_lab[as.character(ahead)],
+x <- dirs |> filter(model != "clim") |> mutate(a = factor(ahead_lab[as.character(ahead)], levels = ahead_lab),
      m = factor(c(ens = "Mean of both", mnl = "Lasso", xgb = "XGBoost")[model], levels = c("Mean of both", "Lasso", "XGBoost")))
 plot_ly(x, x = ~a, y = ~skill, color = ~m, colors = c(ink, up_col, down_col), type = "bar",
         hovertemplate = "%{y:.1%}<extra></extra>") |> layout(yaxis = list(tickformat = ".0%")) |> lay()
@@ -117,7 +117,7 @@ plot_ly(x, x = ~month, y = ~right, color = ~factor(names_p[model], levels = name
 
 ```{r}
 #| title: "Share of prices inside the 8 in 10 band"
-x <- price |> filter(model %in% c("q", "mix")) |> mutate(guess = names_p[model], a = ahead_lab[as.character(ahead)])
+x <- price |> filter(model %in% c("q", "mix")) |> mutate(guess = names_p[model], a = factor(ahead_lab[as.character(ahead)], levels = ahead_lab))
 plot_ly(x, x = ~a, y = ~inside_10_90, color = ~guess, colors = c(up_col, ink), type = "bar",
         hovertemplate = "%{y:.1%}<extra></extra>") |>
   layout(yaxis = list(tickformat = ".0%", range = c(0.6, 0.9)),
