@@ -11,4 +11,4 @@ Desk: [jacobq.dk/dk1-imbalance-forecasting](https://jacobq.dk/dk1-imbalance-fore
 
 Every forecast is kept in `forecasts/live.csv` as it was made and scored in `results/live_scores.csv` once the quarter's price is out. Inputs, delays and scoring: [RULES.md](RULES.md).
 
-Version 2.0, since 9 Dec 2026. The first version (hourly, the next 4 hours and the next day) is in [v1/](v1/) as it ran.
+Version 2.0, since 9 Dec 2026. The first version (hourly, the next 4 hours and the next day) is archived in [v1/](v1/): its forecasts and results.
