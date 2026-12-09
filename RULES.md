@@ -27,4 +27,3 @@
 - The same inputs and delays, a forecast every quarter-hour, refit weekly from 1 Nov 2025 on the year before. `results/backtest_*.csv`.
 - It uses Energinet's data as it stands now, corrections included, and assumes each quarter's data was out at the delays above. The live run sees the first publication and is sometimes late; `live/runs.csv` and the track record show how it went.
 
-Version 1 (hourly forecasts of the next 4 hours and the next day, live from 12 Oct to 9 Dec 2026) is archived in `v1/` as it ran: code, forecasts and results. Nothing there runs or is shown.
