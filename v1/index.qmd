@@ -1,0 +1,254 @@
+---
+title: "DK1 imbalance"
+format:
+  dashboard:
+    theme: [cosmo, theme.scss]
+    embed-resources: true
+    nav-buttons:
+      - text: jacobq.dk
+        href: https://jacobq.dk/
+      - text: Backtest
+        href: backtest.html
+      - text: Method
+        href: backtest.html#method
+      - icon: git
+        href: https://codeberg.org/jacobazu/dk1-imbalance-forecasting
+    include-in-header:
+      - file: stale.html
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+source("R/dashboard_setup.R", local = knitr::knit_global())
+```
+
+# Forecast
+
+## Row {height=13%}
+
+::: {.card}
+<div class="kpi" style="--accent: `r if (has_intra) dir_colors[[h1_dir]] else grey`">
+<div>
+<div class="kpi-label">Next hour, most likely</div>
+<div class="kpi-value">`r if (has_intra) dir_labels[[h1_dir]] else "–"`</div>
+<div class="kpi-sub">`r if (has_intra) sprintf("%s chance, usually %s", pct(h1[[h1_dir]]), pct(ic[[h1_dir]])) else "no forecast yet"`</div>
+</div>
+<div class="kpi-icon"><i class="bi bi-arrow-down-up"></i></div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: #c0800c">
+<div>
+<div class="kpi-label">Imbalance minus spot, next hour</div>
+<div class="kpi-value">`r if (has_intra) eur(h1$mean) else "–"`<span class="kpi-unit">€/MWh</span></div>
+<div class="kpi-sub">`r if (!has_intra) "" else if (has_sides(h1)) sprintf("%s if up, %s if down", eur(h1$up50), eur(h1$dn50)) else sprintf("80%% band %s to %s", eur(h1$q10), eur(h1$q90))`</div>
+</div>
+<div class="kpi-icon"><i class="bi bi-currency-euro"></i></div>
+</div>
+:::
+
+
+
+## Row {height=87%}
+
+### Column {.tabset}
+
+#### Column {title="Next 2 hours"}
+
+```{r}
+#| title: "Chance of each direction"
+if (has_intra) prob_chart(ie, "") else cat("No forecast for the next hours yet.")
+```
+
+```{r}
+#| title: "Imbalance price minus spot, €/MWh"
+if (has_intra) spread_chart(ie, "")
+```
+
+# Track record
+
+## Row {height=13%}
+
+::: {.card}
+<div class="kpi" style="--accent: #c0800c">
+<div>
+<div class="kpi-label">Quarters scored live</div>
+<div class="kpi-value">`r if (has_live) format(nrow(live), big.mark = ",") else 0`</div>
+<div class="kpi-sub">`r if (has_live) paste("since", live_from) else "starts after the first forecasts"`</div>
+</div>
+<div class="kpi-icon"><i class="bi bi-calendar-check-fill"></i></div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: #15803d">
+<div>
+<div class="kpi-label">Better than the benchmark, next hour</div>
+<div class="kpi-value">`r if (has_live) live_skill("0-1h") else "–"`</div>
+<div class="kpi-sub">lower log loss, live</div>
+</div>
+<div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: #15803d">
+<div>
+<div class="kpi-label">Better than the benchmark, 1–2 h</div>
+<div class="kpi-value">`r if (has_live) live_skill("1-2h") else "–"`</div>
+<div class="kpi-sub">lower log loss, live</div>
+</div>
+<div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
+</div>
+:::
+
+
+## Row {height=87%}
+
+### Column {.tabset}
+
+#### Column {title="Last 24 hours"}
+
+```{r}
+#| title: "Forecast (bars) and what happened (squares)"
+if (has_recent) recent_prob_chart(re) else cat("No quarters with both a forecast and a result yet.")
+```
+
+```{r}
+#| title: "Imbalance price minus spot: forecast and what happened, €/MWh"
+if (has_recent) recent_spread_chart(re)
+```
+
+#### Row {title="Skill"}
+
+```{r}
+#| title: "Better than the benchmark, by horizon"
+if (has_live) {
+  lt <- live_tab |> mutate(h = factor(as.character(h), rev(as.character(h))))
+  plot_ly(lt, y = ~h, x = ~skill, type = "bar", orientation = "h",
+          marker = list(color = ifelse(lt$skill > 0, "#15803d", "#b91c1c")),
+          text = ~pct(skill, 1), textposition = "outside", cliponaxis = FALSE,
+          customdata = ~format(quarters, big.mark = ","),
+          hovertemplate = "%{y}: %{x:.1%} lower log loss, %{customdata} quarters<extra></extra>") |>
+    layout(xaxis = list(tickformat = ".0%", range = c(min(0, min(lt$skill)) - 0.01, max(lt$skill) * 1.3), zeroline = TRUE,
+                        zerolinecolor = "#1c1917", gridcolor = "#f0ece8", title = ""),
+           yaxis = list(title = ""), margin = list(l = 10, r = 20, t = 5, b = 25), bargap = 0.45,
+           paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)", font = list(color = "#78716c")) |>
+    config(displayModeBar = FALSE)
+}
+```
+
+```{r}
+#| title: "When it says X%, how often it happens (next hour)"
+if (!is.null(live_calib) && nrow(live_calib) > 0) {
+  p <- plot_ly() |>
+    add_lines(x = c(0, 1), y = c(0, 1), line = list(color = "#d6d3d1", dash = "dot"), name = "Perfect", hoverinfo = "skip")
+  for (cl in c("down", "up")) {
+    x <- filter(live_calib, class == cl)
+    p <- p |> add_trace(data = x, x = ~forecast, y = ~observed, type = "scatter", mode = "lines+markers",
+                        name = dir_labels[[cl]], line = list(color = dir_colors[[cl]], width = 2.5),
+                        marker = list(color = dir_colors[[cl]], size = ~pmin(6 + sqrt(n) / 2, 22)),
+                        text = ~format(n, big.mark = ","),
+                        hovertemplate = "said %{x:.0%}, happened %{y:.0%} (%{text} quarters)<extra></extra>")
+  }
+  p |> chart_layout("Forecast probability", "How often it happened") |>
+    layout(xaxis = list(tickformat = ".0%", range = c(0, 1)), yaxis = list(tickformat = ".0%", range = c(0, 1)),
+           hovermode = "closest")
+} else cat("Needs scored quarters.")
+```
+
+#### Column {title="Over time"}
+
+```{r}
+#| title: "Better than the benchmark, cumulative"
+if (has_live) {
+  cum <- live |>
+    arrange(time) |>
+    group_by(horizon) |>
+    mutate(skill = 1 - cummean(ll_ens) / cummean(ll_clim), day = as_date(dk(time))) |>
+    group_by(horizon, day) |>
+    summarise(skill = last(skill), n = n(), .groups = "drop") |>
+    mutate(h = factor(horizon_labels[horizon], levels = horizon_labels))
+  h_colors <- setNames(c("#1c7fb0", "#9a5b06", "#e7e5e4", "#e7e5e4", "#c0800c"), horizon_labels)
+  plot_ly(cum, x = ~day, y = ~skill, color = ~h, colors = h_colors, type = "scatter",
+          mode = "lines+markers", line = list(width = 2.5), marker = list(size = 7),
+          hovertemplate = "%{y:.1%}") |>
+    chart_layout() |>
+    layout(yaxis = list(tickformat = ".0%", zeroline = TRUE),
+           xaxis = list(type = "date", tickformat = "%d %b", dtick = 86400000))
+} else {
+  cat("No scored forecasts yet.")
+}
+```
+
+# Europe
+
+## Row {height=13%}
+
+::: {.card}
+<div class="kpi" style="--accent: #c0800c">
+<div>
+<div class="kpi-label">Areas with a recent price</div>
+<div class="kpi-value">`r eu_n` of `r nrow(eu_map)`</div>
+<div class="kpi-sub">from the TSOs, via ENTSO-E, within the last 3 hours</div>
+</div>
+<div class="kpi-icon"><i class="bi bi-globe-europe-africa"></i></div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: #1c7fb0">
+<div>
+<div class="kpi-label">Middle of Europe right now</div>
+<div class="kpi-value">`r if (eu_n) sprintf("%.0f", eu_mid) else "–"`</div>
+<div class="kpi-sub">€/MWh, the median imbalance price of those areas</div>
+</div>
+<div class="kpi-icon"><i class="bi bi-distribute-horizontal"></i></div>
+</div>
+:::
+
+::: {.card}
+<div class="kpi" style="--accent: #b32640">
+<div>
+<div class="kpi-label">DK1 and DK2</div>
+<div class="kpi-value">`r paste(ifelse(eu_map$fresh[eu_map$area %in% c("DK1", "DK2")], sprintf("%.0f", eu_map$price[eu_map$area %in% c("DK1", "DK2")]), "–"), collapse = " / ")`</div>
+<div class="kpi-sub">€/MWh, latest imbalance price</div>
+</div>
+<div class="kpi-icon"><i class="bi bi-geo-alt-fill"></i></div>
+</div>
+:::
+
+## Row {height=87%}
+
+```{r}
+#| title: "Latest imbalance price, €/MWh. Red above the European middle, blue below, grey nothing recent"
+m  <- eu_map |> filter(fresh)
+gm <- eu_map |> filter(!fresh)
+# one extreme area (poland at 1,100) would wash out the rest, so the colours stop at the 80th percentile distance from the middle
+spread <- if (nrow(m)) max(quantile(abs(m$price - eu_mid), 0.8), 30) else 30
+m <- m |> mutate(label = sprintf("<b>%s</b><br>%s", area, formatC(round(price), big.mark = ",", format = "d")))
+plot_ly() |>
+  add_trace(type = "scattergeo", data = gm, lon = ~lon, lat = ~lat, text = ~area, hovertext = ~tip, hoverinfo = "text",
+            mode = "markers+text", marker = list(size = 26, color = "#e7e5e4", line = list(color = "#ffffff", width = 2)),
+            textfont = list(color = "#a8a29e", size = 10), showlegend = FALSE) |>
+  add_trace(type = "scattergeo", data = m, lon = ~lon, lat = ~lat, text = ~label, hovertext = ~tip, hoverinfo = "text",
+            mode = "markers+text",
+            marker = list(size = 38, color = ~pmin(pmax(price, eu_mid - spread), eu_mid + spread), cmin = eu_mid - spread, cmax = eu_mid + spread,
+                          colorscale = list(c(0, "#1c7fb0"), c(0.5, "#ece8e3"), c(1, "#b32640")),
+                          line = list(color = ifelse(m$area %in% c("DK1", "DK2"), "#1c1917", "#ffffff"), width = 2),
+                          showscale = FALSE),
+            textfont = list(color = ifelse(abs(m$price - eu_mid) > 0.6 * spread, "#ffffff", "#1c1917"), size = 9.5), showlegend = FALSE) |>
+  layout(geo = list(scope = "europe", resolution = 50, projection = list(type = "mercator"),
+                    lonaxis = list(range = c(-11, 33)), lataxis = list(range = c(36, 71)),
+                    showland = TRUE, landcolor = "#f5f2ef", showcountries = TRUE, countrycolor = "#ffffff",
+                    showocean = TRUE, oceancolor = "#ffffff", showlakes = FALSE, showframe = FALSE, coastlinecolor = "#d6d3d1",
+                    bgcolor = "rgba(0,0,0,0)"),
+         margin = list(l = 0, r = 0, t = 0, b = 0), paper_bgcolor = "rgba(0,0,0,0)",
+         hoverlabel = list(bgcolor = "#ffffff", bordercolor = "#e7e5e4", font = list(color = "#1c1917"))) |>
+  config(displayModeBar = FALSE)
+```

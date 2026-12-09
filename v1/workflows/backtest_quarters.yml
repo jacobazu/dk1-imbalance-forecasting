@@ -1,0 +1,48 @@
+# the day-ahead backtest once more, by hand: every quarter's forecast in results/da_imbalance_quarters.csv and
+# the live days' tails worked out afterwards, for the strategy rules in dk1-pnl. the backtest's own results stay as
+# they are
+
+name: Backtest quarters
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      LANG: C.UTF-8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: renv
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-renv@v2
+
+      - name: Data
+        run: Rscript scripts/01_download.R
+
+      - name: Backtest
+        run: QUARTERS=1 Rscript scripts/06_dayahead_to_imbalance.R
+
+      - name: Commit
+        run: |
+          git config user.name jacobazu
+          git config user.email jacobqazizada12@gmail.com
+          git add results/da_imbalance_quarters.csv results/da_imbalance_tails_backfill.csv
+          git commit -m "quarters" || echo "Nothing new to commit"
+          for try in 1 2 3; do
+            if git pull --rebase origin master && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 20
+          done
+          exit 1
