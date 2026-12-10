@@ -23,3 +23,4 @@ made_utc,issue,missing
 2026-12-10 03:10,2026-12-10T03:00:00Z,last_down last_up up_1h down_1h up_4h down_4h sd_last sd_1h afrr_up_1h afrr_down_1h spread_last spread_1h down_x_lead up_x_lead
 2026-12-10 05:10,2026-12-10T05:00:00Z,last_down last_up up_1h down_1h up_4h down_4h sd_last sd_1h afrr_up_1h afrr_down_1h down_x_lead up_x_lead
 2026-12-10 06:10,2026-12-10T06:00:00Z,last_down last_up up_1h down_1h up_4h down_4h sd_last sd_1h afrr_up_1h afrr_down_1h spread_last spread_1h down_x_lead up_x_lead
+2026-12-10 06:55,2026-12-10T06:45:00Z,last_down last_up up_1h down_1h up_4h down_4h sd_last sd_1h afrr_up_1h afrr_down_1h spread_last spread_1h down_x_lead up_x_lead
