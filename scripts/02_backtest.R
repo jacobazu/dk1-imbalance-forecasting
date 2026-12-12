@@ -1,6 +1,7 @@
 # backtest: an issue every quarter, the same forecasts the live run makes, models refit weekly from 1 nov 2025 on
 # the year before. results/backtest_direction.csv and backtest_price.csv, rows in data/processed/backtest.rds.
 #   LAG_DIR, LAG_PX: quarters before T for the last known direction and price (the live run's)
+#   LATE=1: the late models' lags, to results/backtest_late_*.csv
 
 library(dplyr)
 library(tidyr)
@@ -13,8 +14,10 @@ source("R/data.R")
 source("R/features.R")
 source("R/models.R")
 
-lag_dir <- as.integer(Sys.getenv("LAG_DIR", live_lag_dir))
-lag_px  <- as.integer(Sys.getenv("LAG_PX", live_lag_px))
+late <- Sys.getenv("LATE") == "1"
+name <- if (late) "backtest_late" else "backtest"
+lag_dir <- as.integer(Sys.getenv("LAG_DIR", if (late) late_lag_dir else live_lag_dir))
+lag_px  <- as.integer(Sys.getenv("LAG_PX", if (late) late_lag_px else live_lag_px))
 
 imb <- readRDS("data/raw/imbalance.rds")
 q <- make_quarters(imb, spot_series(imb, readRDS("data/raw/spot.rds")), readRDS("data/raw/weather.rds"),
@@ -46,7 +49,7 @@ cat("done in", round(difftime(Sys.time(), t0, units = "mins"), 1), "minutes\n")
 
 fc <- bind_rows(out) |> left_join(q |> select(time, dir, spread), by = "time")
 dir.create("data/processed", recursive = TRUE, showWarnings = FALSE)
-saveRDS(fc, "data/processed/backtest.rds")
+saveRDS(fc, paste0("data/processed/", name, ".rds"))
 dir.create("results", showWarnings = FALSE)
 info <- tibble(lag_dir = lag_dir, lag_px = lag_px, from = format(min(fc$issue)), to = format(max(fc$issue)),
                refits = length(refits), made = format(Sys.time(), "%Y-%m-%d %H:%M", tz = "UTC"))
@@ -80,9 +83,9 @@ monthly <- pr |>
   filter(lean != 0) |>
   group_by(month, ahead, model) |>
   summarise(leaned = n(), right = round(mean(sign(spread) == lean), 4), .groups = "drop")
-write_csv(monthly, "results/backtest_monthly.csv")
-write_csv(info, "results/backtest_info.csv")
-write_csv(mutate(dirs, across(c(log_loss, skill), \(x) round(x, 4))), "results/backtest_direction.csv")
-write_csv(mutate(price, across(mae:lean_right, \(x) round(x, 4))), "results/backtest_price.csv")
+write_csv(monthly, paste0("results/", name, "_monthly.csv"))
+write_csv(info, paste0("results/", name, "_info.csv"))
+write_csv(mutate(dirs, across(c(log_loss, skill), \(x) round(x, 4))), paste0("results/", name, "_direction.csv"))
+write_csv(mutate(price, across(mae:lean_right, \(x) round(x, 4))), paste0("results/", name, "_price.csv"))
 print(as.data.frame(dirs), digits = 4)
 print(as.data.frame(price |> arrange(ahead, mae)), digits = 4)

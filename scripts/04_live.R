@@ -28,8 +28,20 @@ w   <- if (minute(issue) == 0 && hour(issue) %% 6 == 0) update_cache("weather", 
 
 m <- readRDS("models/models.rds")
 q <- make_quarters(imb, spot_series(imb, sp), w, dk_holidays(2025:2030)$date)
-rows <- make_rows(q, make_state(q, imb), rt, fc, issue, live_lag_dir, live_lag_px)
+state <- make_state(q, imb)
+rows <- make_rows(q, state, rt, fc, issue, live_lag_dir, live_lag_px)
 ok <- complete.cases(rows[, input_cols])
+lag_px <- live_lag_px
+# energinet late: the late models, on data one quarter older
+late <- FALSE
+if ((!all(ok) || nrow(rows) == 0) && !is.null(m$late)) {
+  rows2 <- make_rows(q, state, rt, fc, issue, late_lag_dir, late_lag_px)
+  if (nrow(rows2) > 0 && all(complete.cases(rows2[, input_cols]))) {
+    late <- TRUE
+    rows <- rows2; ok <- rep(TRUE, nrow(rows2)); m_use <- m$late; lag_px <- late_lag_px
+  }
+}
+if (!late) m_use <- m
 saved <- FALSE
 
 append_csv <- function(new, file, keys) {
@@ -49,14 +61,15 @@ if (!all(ok) || nrow(rows) == 0) {
              "live/missed.csv", "issue")
 } else {
   known <- q |> filter(!is.na(dir), !is.na(spread))
-  f <- predict_all(m, rows, known, live_lag_px) |>
+  f <- predict_all(m_use, rows, known, lag_px) |>
     filter(model %in% c("ens", "clim", "q", "mix")) |>
     mutate(made_utc = made, .before = 1) |>
     mutate(across(c(issue, time), \(x) iso(x)),
-           across(c(down, none, up), \(x) round(x, 4)), across(c(spot, q10, q50, q90), \(x) round(x, 2)))
+           across(c(down, none, up), \(x) round(x, 4)), across(c(spot, q10, q50, q90), \(x) round(x, 2)),
+           late = as.integer(late))
   append_csv(f, "forecasts/live.csv", c("issue", "time", "model"))
   saved <- TRUE
-  cat("forecast", format(with_tz(issue, "Europe/Copenhagen"), "%H:%M"), "danish time:", nrow(f) / 4, "quarters\n")
+  cat("forecast", format(with_tz(issue, "Europe/Copenhagen"), "%H:%M"), "danish time:", nrow(f) / 4, "quarters", if (late) "(late data)", "\n")
 }
 
 # now, for the desk: the last day's quarters, the power system the last 2 hours
@@ -99,6 +112,7 @@ if (file.exists("forecasts/live.csv")) {
   lv <- read_csv("forecasts/live.csv", show_col_types = FALSE,
                  col_types = cols(made_utc = col_character(), issue = col_character(), time = col_character(),
                                   kind = col_character(), model = col_character(), .default = col_double()))
+  if (!"late" %in% names(lv)) lv$late <- NA_real_
   happened <- imb |>
     filter(!is.na(DominatingDirection), !is.na(ImbalancePriceEUR), !is.na(SpotPriceEUR)) |>
     transmute(time = iso(time), dir = DominatingDirection, spread = ImbalancePriceEUR - SpotPriceEUR)
@@ -111,11 +125,14 @@ if (file.exists("forecasts/live.csv")) {
     p <- x |> filter(kind == "price") |>
       select(issue, time, model, spread, q10, q50, q90) |>
       pivot_wider(names_from = model, values_from = c(q10, q50, q90))
+    on_late <- x |> distinct(issue, late)
     s <- inner_join(d, p, by = c("issue", "time")) |>
+      left_join(on_late, by = "issue") |>
       transmute(scored_utc = made, issue, time, ahead, ll_ens = round(ll_ens, 4), ll_clim = round(ll_clim, 4),
                 spread = round(spread, 2), err_q = round(abs(spread - q50_q), 2), err_mix = round(abs(spread - q50_mix), 2),
                 err_spot = round(abs(spread), 2), inside_q = as.integer(spread >= q10_q & spread <= q90_q),
-                lean_q = lean_of(q50_q), right_q = ifelse(lean_of(q50_q) == 0, NA, as.integer(sign(spread) == lean_of(q50_q))))
+                lean_q = lean_of(q50_q), right_q = ifelse(lean_of(q50_q) == 0, NA, as.integer(sign(spread) == lean_of(q50_q))),
+                late)
     append_csv(s, "results/live_scores.csv", c("issue", "time"))
   }
 }

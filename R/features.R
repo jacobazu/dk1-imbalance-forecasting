@@ -13,6 +13,9 @@ ahead <- 1:3
 live_lag_dir <- 1
 live_lag_px  <- 2
 live_run_at  <- 10
+# when energinet is late: the same models on data one quarter older
+late_lag_dir <- 2
+late_lag_px  <- 3
 
 # one row per quarter: spot, what happened (direction, spread = imbalance price - spot), calendar, weather
 make_quarters <- function(imb, spot, weather, holidays) {

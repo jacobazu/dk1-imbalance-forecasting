@@ -39,6 +39,7 @@ cols_p  <- c(q = ink, mix = up_col, last = down_col, spot = "#d6d3d1")
 ahead_lab <- c(`1` = "Next quarter", `2` = "2 ahead", `3` = "3 ahead")
 p1 <- price |> filter(ahead == 1)
 s1 <- dirs |> filter(ahead == 1, model == "ens")
+late1 <- read_csv("results/backtest_late_direction.csv", show_col_types = FALSE) |> filter(ahead == 1, model == "ens")
 ```
 
 ## Row {height=14%}
@@ -58,7 +59,7 @@ s1 <- dirs |> filter(ahead == 1, model == "ens")
 <div>
 <div class="kpi-label">Direction against the benchmark</div>
 <div class="kpi-value">`r sprintf("%.1f%%", 100 * s1$skill)`</div>
-<div class="kpi-sub">next quarter, lower log loss than the hour's last 28 days</div>
+<div class="kpi-sub">next quarter, lower log loss than the hour's last 28 days. On data a quarter older: `r sprintf("%.1f%%", 100 * late1$skill)`</div>
 </div>
 </div>
 :::

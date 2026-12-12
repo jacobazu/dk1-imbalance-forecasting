@@ -104,7 +104,7 @@ grid_chart(c("flow_de", "flow_no", "flow_se", "flow_nl", "flow_dk2"), c("DE", "N
 <div>
 <div class="kpi-label">Quarters scored</div>
 <div class="kpi-value">`r format(n_scored, big.mark = ",")`</div>
-<div class="kpi-sub">`r if (n_scored) paste("since", tr_from) else "none yet: a quarter is scored once its price is out"`. A forecast was made for `r format(n_made, big.mark = ",")` of `r format(length(all_issues), big.mark = ",")` quarter-hours</div>
+<div class="kpi-sub">`r if (n_scored) paste("since", tr_from) else "none yet: a quarter is scored once its price is out"`. Forecasts made for `r format(n_made, big.mark = ",")` of `r format(length(all_issues), big.mark = ",")` quarter-hours`r if (n_late) paste0(", ", format(n_late, big.mark = ","), " on older data")`</div>
 </div>
 </div>
 :::

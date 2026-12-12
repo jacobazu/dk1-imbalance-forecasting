@@ -65,6 +65,7 @@ tr_daily <- if (n_scored) s1 |> mutate(date = as_date(dk(time))) |> group_by(dat
 # quarter-hours since the first run, and how many got a forecast
 all_issues <- seq(min(live$issue), now_issue, by = "15 min")
 n_made <- n_distinct(live$issue)
+n_late <- if ("late" %in% names(live)) n_distinct(live$issue[live$late %in% 1]) else 0   # made on data one quarter older
 
 # for the tile on jacobq.dk/desk (the same format as before)
 jsonlite::write_json(list(
