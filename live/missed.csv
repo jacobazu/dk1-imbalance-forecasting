@@ -78,3 +78,4 @@ made_utc,issue,missing
 2026-12-14 00:55,2026-12-14T00:45:00Z,last_down last_up up_1h down_1h up_4h down_4h spread_last spread_1h down_x_lead up_x_lead
 2026-12-14 01:10,2026-12-14T01:00:00Z,last_down last_up up_1h down_1h up_4h down_4h spread_last spread_1h down_x_lead up_x_lead
 2026-12-14 01:25,2026-12-14T01:15:00Z,last_down last_up up_1h down_1h up_4h down_4h spread_last spread_1h down_x_lead up_x_lead
+2026-12-14 16:25,2026-12-14T16:15:00Z,spread_1h
