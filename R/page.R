@@ -31,6 +31,8 @@ live <- read_csv("forecasts/live.csv", show_col_types = FALSE,
 # the newest forecast
 now_issue <- max(live$issue)
 nf <- live |> filter(issue == now_issue)
+# when the newest forecast was saved: runs that saved nothing still update live/status.csv
+fc_made <- ymd_hm(max(nf$made_utc), tz = "UTC")
 price <- nf |> filter(model == "q") |> arrange(time) |>
   mutate(lo = spot + q10, mid = spot + q50, hi = spot + q90)
 dirs  <- nf |> filter(model == "ens") |> arrange(time)
@@ -58,6 +60,8 @@ tr_err   <- if (n_scored) median(s1$err_q) else NA
 tr_spot  <- if (n_scored) median(s1$err_spot) else NA
 tr_leaned <- if (n_scored) sum(s1$lean_q != 0) else 0
 tr_right  <- if (tr_leaned) mean(s1$right_q, na.rm = TRUE) else NA   # the imbalance price ended on the lean's side of spot
+# the same quarters, leaning the same way every time: the side the price ended on more often
+tr_base   <- if (tr_leaned) with(filter(s1, lean_q != 0), max(mean(spread > 0), mean(spread < 0))) else NA
 tr_from  <- if (n_scored) format(dk(min(s1$time)), "%d %b %H:%M") else ""
 tr_daily <- if (n_scored) s1 |> mutate(date = as_date(dk(time))) |> group_by(date) |>
   summarise(right = mean(right_q, na.rm = TRUE), leaned = sum(lean_q != 0), err_q = median(err_q),
@@ -65,19 +69,21 @@ tr_daily <- if (n_scored) s1 |> mutate(date = as_date(dk(time))) |> group_by(dat
 # quarter-hours since the first run, and how many got a forecast
 all_issues <- seq(min(live$issue), now_issue, by = "15 min")
 n_made <- n_distinct(live$issue)
+n_missed <- length(all_issues) - n_made
+n_wait <- max(n_made - n_scored, 0)   # next quarter not out yet, or not scored yet
 n_late <- if ("late" %in% names(live)) n_distinct(live$issue[live$late %in% 1]) else 0   # made on data one quarter older
 
 # for the tile on jacobq.dk/desk (the same format as before)
 jsonlite::write_json(list(
   name = "Imbalance, next quarters", url = "https://jacobq.dk/dk1-imbalance-forecasting/",
-  updated = format(status$made_utc_time, "%Y-%m-%dT%H:%MZ", tz = "UTC"),
-  status = list(ok = now_issue == status$issue, text = paste("Forecast made", format(dk(status$made_utc_time), "%a %H:%M"))),
+  updated = format(fc_made, "%Y-%m-%dT%H:%MZ", tz = "UTC"),
+  status = list(ok = now_issue == status$issue, text = paste("Forecast made", format(dk(fc_made), "%a %H:%M"))),
   hours = list(time = hm(dirs$time), up = round(dirs$up, 3), down = round(dirs$down, 3)),
   checks = if (n_scored >= 96) list(list(name = "Beats benchmark, next quarter", value = pct(tr_skill), x = round(100 * tr_skill, 2),
                                           aim = 0, lo = -5, hi = 10, light = if (tr_skill > 0) "green" else "red")) else list()),
   "desk.json", auto_unbox = TRUE, null = "null")
 
-# banner when the newest forecast is more than 45 minutes old (two runs missed)
+# banner when the newest saved forecast is more than 45 minutes old (two runs missed)
 writeLines(sprintf('<meta name="built" content="%s">
 <style>.stale { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2000; background: #fef2f2; color: #991b1b;
   border-top: 1px solid #fecaca; font-size: 14px; padding: 10px 20px; text-align: center; }</style>
@@ -87,12 +93,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (Date.now() - built > 45 * 60 * 1000) {
     const el = document.createElement("div");
     el.className = "stale";
-    el.textContent = "Not updated since " + built.toLocaleString("en-GB", { timeZone: "Europe/Copenhagen",
+    el.textContent = "No new forecast since " + built.toLocaleString("en-GB", { timeZone: "Europe/Copenhagen",
       day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " (Danish time).";
     document.body.appendChild(el);
   }
 });
-</script>', format(status$made_utc_time, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")), "stale.html")
+</script>', format(fc_made, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")), "stale.html")
 
 chart_layout <- function(p, ytitle = "") {
   p |>

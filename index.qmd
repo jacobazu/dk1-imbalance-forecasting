@@ -104,7 +104,7 @@ grid_chart(c("flow_de", "flow_no", "flow_se", "flow_nl", "flow_dk2"), c("DE", "N
 <div>
 <div class="kpi-label">Quarters scored</div>
 <div class="kpi-value">`r format(n_scored, big.mark = ",")`</div>
-<div class="kpi-sub">`r if (n_scored) paste("since", tr_from) else "none yet: a quarter is scored once its price is out"`. Forecasts made for `r format(n_made, big.mark = ",")` of `r format(length(all_issues), big.mark = ",")` quarter-hours`r if (n_late) paste0(", ", format(n_late, big.mark = ","), " on older data")`</div>
+<div class="kpi-sub">`r if (n_scored) paste("since", tr_from) else "none yet: a quarter is scored once its price is out"`. Of `r format(length(all_issues), big.mark = ",")` quarter-hours: `r format(n_made, big.mark = ",")` forecast`r if (n_late) paste0(" (", format(n_late, big.mark = ","), " on older data)")`, `r format(n_missed, big.mark = ",")` missed, `r format(n_wait, big.mark = ",")` not scored yet</div>
 </div>
 </div>
 :::
@@ -134,7 +134,7 @@ grid_chart(c("flow_de", "flow_no", "flow_se", "flow_nl", "flow_dk2"), c("DE", "N
 <div>
 <div class="kpi-label">Lean right, next quarter</div>
 <div class="kpi-value">`r pct(tr_right)`</div>
-<div class="kpi-sub">the imbalance price ended on the lean's side of spot, in the `r format(tr_leaned, big.mark = ",")` quarters it leaned</div>
+<div class="kpi-sub">the imbalance price ended on the lean's side of spot, in the `r format(tr_leaned, big.mark = ",")` of `r format(n_scored, big.mark = ",")` quarters it leaned. Always the same side: `r pct(tr_base)`</div>
 </div>
 </div>
 :::
