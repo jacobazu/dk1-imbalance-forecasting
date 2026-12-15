@@ -19,7 +19,9 @@ made  <- format(now, "%Y-%m-%d %H:%M", tz = "UTC")
 iso   <- \(x) format(x, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")   # the server's clock is danish
 
 # the newest data. energinet's forecasts once an hour, weather every 6 hours, the rest every run
-imb <- update_cache("imbalance", "2025-03-01", back = hours(6))
+# once a day 30 days back: energinet sometimes fills in a price a day or more late
+imb <- update_cache("imbalance", "2025-03-01",
+                    back = if (hour(issue) == 3 && minute(issue) == 0) days(30) else hours(6))
 rt  <- update_cache("realtime", "2025-03-01", back = minutes(30))
 sp  <- update_cache("spot", now - days(3), back = hours(12))
 fc  <- if (minute(issue) == 0) update_cache("forecasts", "2025-03-01", back = days(1)) else readRDS("data/raw/forecasts.rds")
