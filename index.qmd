@@ -9,8 +9,8 @@ format:
         href: https://jacobq.dk/
       - text: Backtest
         href: backtest.html
-      - icon: git
-        href: https://codeberg.org/jacobazu/dk1-imbalance-forecasting
+      - icon: github
+        href: https://github.com/jacobazu/dk1-imbalance-forecasting
     include-in-header:
       - file: stale.html
 execute:

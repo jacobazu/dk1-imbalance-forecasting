@@ -9,8 +9,8 @@ format:
         href: https://jacobq.dk/
       - text: Desk
         href: index.html
-      - icon: git
-        href: https://codeberg.org/jacobazu/dk1-imbalance-forecasting
+      - icon: github
+        href: https://github.com/jacobazu/dk1-imbalance-forecasting
 execute:
   echo: false
   warning: false
