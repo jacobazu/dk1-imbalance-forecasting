@@ -111,3 +111,4 @@ made_utc,issue,missing
 2027-01-02 04:25,2027-01-02T04:15:00Z,wind_err solar_err
 2027-01-02 04:40,2027-01-02T04:30:00Z,last_down last_up up_1h down_1h up_4h down_4h sd_last sd_1h afrr_up_1h afrr_down_1h down_x_lead up_x_lead wind_err solar_err
 2027-01-02 04:55,2027-01-02T04:45:00Z,wind_err solar_err
+2027-01-02 05:10,2027-01-02T05:00:00Z,last_down last_up up_1h down_1h up_4h down_4h sd_last sd_1h afrr_up_1h afrr_down_1h down_x_lead up_x_lead wind_err solar_err
