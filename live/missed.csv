@@ -130,3 +130,4 @@ made_utc,issue,missing
 2027-01-02 09:10,2027-01-02T09:00:00Z,wind_err solar_err
 2027-01-02 09:25,2027-01-02T09:15:00Z,wind_err solar_err
 2027-01-02 09:40,2027-01-02T09:30:00Z,wind_err solar_err
+2027-01-02 09:55,2027-01-02T09:45:00Z,wind_err solar_err
